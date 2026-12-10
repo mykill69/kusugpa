@@ -5,12 +5,6 @@
 
 <!-- Dashboard -->
 <li>
-    <a href="{{ route('manual') }}" class="group flex items-center gap-x-3 rounded-md p-2 text-sm font-semibold text-gray-700 hover:text-primary-600 hover:bg-gray-50">
-        <i class="fas fa-book-open w-5 h-5 shrink-0 flex items-center justify-center text-center" aria-hidden="true"></i>
-        <span>User Guide</span>
-    </a>
-</li>
-<li>
     <a href="{{ route('dashboard') }}"
         class="group flex items-center gap-x-3 rounded-md p-2 text-sm font-semibold {{ request()->routeIs('dashboard') ? 'bg-primary-50 text-primary-700' : 'text-gray-700 hover:text-primary-600 hover:bg-gray-50' }}">
         <i class="fas fa-tachometer-alt w-5 h-5 shrink-0 flex items-center justify-center text-center"></i>
@@ -272,6 +266,17 @@
             class="group flex items-center gap-x-3 rounded-md p-2 text-sm font-semibold {{ request()->routeIs('prices.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-700 hover:text-primary-600 hover:bg-gray-50' }}">
             <i class="fas fa-tags w-5 h-5 shrink-0 flex items-center justify-center text-center"></i>
             <span>Price Management</span>
+        </a>
+    </li>
+@endif
+
+<!-- Deduction Rates -->
+@if (\App\Support\NavigationPermissions::canOpen($navUser, 'manage-deduction-rates'))
+    <li>
+        <a href="{{ route('deduction-rates.index') }}"
+            class="group flex items-center gap-x-3 rounded-md p-2 text-sm font-semibold {{ request()->routeIs('deduction-rates.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-700 hover:text-primary-600 hover:bg-gray-50' }}">
+            <i class="fas fa-percent w-5 h-5 shrink-0 flex items-center justify-center text-center"></i>
+            <span>Deduction Rates</span>
         </a>
     </li>
 @endif

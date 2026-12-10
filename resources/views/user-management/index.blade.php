@@ -309,6 +309,14 @@
                                 badge: 'kp-badge kp-badge-amber',
                                 avatar: 'bg-amber-50 text-amber-700'
                             },
+                            'cashier': {
+                                badge: 'kp-badge kp-badge-info',
+                                avatar: 'bg-sky-50 text-sky-700'
+                            },
+                            'disbursing': {
+                                badge: 'kp-badge kp-badge-info',
+                                avatar: 'bg-sky-50 text-sky-700'
+                            },
                             'User': {
                                 badge: 'kp-badge kp-badge-neutral',
                                 avatar: 'bg-gray-100 text-gray-700'

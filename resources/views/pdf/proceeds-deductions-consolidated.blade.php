@@ -159,7 +159,7 @@
                 ['DEDUCTIONS/LIENS:', '', '', 'title'],
                 ['STATUTORY QUEDAN LIENS', '', $money($t['liens']), ''],
                 ['INSURANCE', '', $money($t['insurance']), ''],
-                ['HANDLING FEE ' . number_format($handlingRate, 2) . '/MT + ' . number_format($docStamp, 2) . ' DOC STAMP', '', $money($t['handling']), ''],
+                ['HANDLING FEE ' . number_format($rates['molasses_handling_per_mt'], 2) . '/MT + ' . number_format($rates['molasses_doc_stamp'], 2) . ' DOC STAMP', '', $money($t['handling']), ''],
                 ['', '', '', 'gap'],
                 ['OTHER CHARGES:', '', '', 'title'],
                 ['WITHHOLDING TAX', '', $money($t['tax']), ''],
@@ -220,26 +220,36 @@
         <tr>
             <td class="in1" style="width: 26%">INSURANCE</td>
             <td style="width: 14%">: SUGAR</td>
-            <td>3.00/LKG</td>
+            <td>{{ number_format($rates['sugar_insurance_per_lkg'], 2) }}/LKG</td>
         </tr>
         <tr>
             <td class="in1">HANDLING FEE</td>
             <td>: MOLASSES</td>
-            <td>{{ number_format($handlingRate, 2) }}/MT + {{ number_format($docStamp, 2) }} DOC STAMP</td>
+            <td>{{ number_format($rates['molasses_handling_per_mt'], 2) }}/MT + {{ number_format($rates['molasses_doc_stamp'], 2) }} DOC STAMP</td>
         </tr>
         <tr>
             <td class="in1">SERVICE CHARGE</td>
             <td>: SUGAR</td>
-            <td>{{ number_format(\App\Services\PlanterProceeds::QUEDAN_B_SERVICE_PER_LKG, 2) }}/LKG (+7.00/NET TON, TRANS CODE 06/08/25/36/38)</td>
+            <td>{{ number_format($rates['sugar_b_service_per_lkg'], 2) }}/LKG QUEDAN B, {{ number_format($rates['sugar_d_service_per_lkg'], 2) }}/LKG QUEDAN D (+{{ number_format($rates['transloading_per_ton'], 2) }}/NET TON, TRANS CODE 06/08/25/36/38)</td>
         </tr>
         <tr>
             <td></td>
             <td>&nbsp; MOLASSES</td>
-            <td>20.00/MT</td>
+            <td>{{ number_format($rates['molasses_service_per_mt'], 2) }}/MT</td>
+        </tr>
+        <tr>
+            <td class="in1">WITHHOLDING TAX</td>
+            <td>: SUGAR</td>
+            <td>{{ number_format($rates['sugar_tax_percent'], 2) }}% OF GROSS</td>
+        </tr>
+        <tr>
+            <td></td>
+            <td>&nbsp; MOLASSES</td>
+            <td>{{ number_format($rates['molasses_tax_percent'], 2) }}% OF GROSS</td>
         </tr>
         <tr>
             <td class="in1">TRANSLOADING S.C</td>
-            <td colspan="2">: {{ $vol($transloadingTons) }} NET TONS x 7.00 = {{ $money($t['additional']) }} (ROUNDED PER VOUCHER)</td>
+            <td colspan="2">: {{ $vol($transloadingTons) }} NET TONS x {{ number_format($rates['transloading_per_ton'], 2) }} = {{ $money($t['additional']) }} (ROUNDED PER VOUCHER)</td>
         </tr>
         {{-- The Service Charge column of every Check Voucher of the week, added up --}}
         <tr>

@@ -185,7 +185,6 @@
                 <a href="{{ $loginUrl }}" class="kp-header-signin inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-primary-600 text-white text-sm font-semibold shadow-[0_1px_2px_rgba(0,63,32,.35)] hover:bg-primary-700 transition-colors" aria-label="Sign in to the planter portal">
                     <i class="fas fa-user text-xs" aria-hidden="true"></i> <span>Sign in</span>
                 </a>
-                @include('layouts.partials.manual-help-button', ['manualHelpClass' => 'kp-manual-help--on-dark'])
             </div>
         </div>
 

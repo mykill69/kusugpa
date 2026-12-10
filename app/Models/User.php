@@ -107,7 +107,7 @@ class User extends Authenticatable
 
     public function hasLoginRole(): bool
     {
-        return in_array($this->role, ['Administrator', 'super_admin', 'manager', 'loan_officer', 'User', 'Viewer'], true);
+        return in_array($this->role, ['Administrator', 'super_admin', 'manager', 'loan_officer', 'cashier', 'disbursing', 'User', 'Viewer'], true);
     }
 
     /**

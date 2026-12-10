@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CashAdvanceAmortization;
 use App\Models\CashAdvanceDeduction;
 use App\Models\ConsolidatedUpload;
+use App\Models\DeductionRate;
 use App\Models\LoanAmortization;
 use App\Models\LoanSetting;
 use App\Models\Molass;
@@ -22,15 +23,8 @@ use Illuminate\Support\Collection;
  */
 class PlanterProceeds
 {
-    /**
-     * Molasses insurance / handling on the voucher: 150.00 per MT plus a 30.00 doc stamp per voucher with
-     * molasses. The Consolidated Proceeds & Deductions shows the same amount as HANDLING FEE.
-     */
-    public const MOLASSES_HANDLING_PER_MT = 150.0;
-    public const MOLASSES_DOC_STAMP = 30.0;
-
-    /** Quedan B service charge per LKg (gross sugar LKg), before the 7.00/ton TLS trans-code charge */
-    public const QUEDAN_B_SERVICE_PER_LKG = 10.0;
+    // Service charge, insurance / handling and withholding tax rates come from DeductionRate (Deduction
+    // Rates page): the rates of the record's crop year and last week, kept on each record as 'rates'
 
     /**
      * One record per planter with the uploaded quantities, prices and the cash advance / loan payments.
@@ -55,6 +49,8 @@ class PlanterProceeds
             ->uniqueStrict()
             ->values()
             ->all();
+        // Rates of the Week Bought (as on its vouchers), else of the last week of the range
+        $rates = DeductionRate::for($cropYear, ($boughtWeek !== null && $boughtWeek !== '') ? (int) $boughtWeek : $to);
 
         $weekEndDates = WeekNo::where('crop_year', $cropYear)
             ->whereIn('week_no', $weekValues)
@@ -327,7 +323,7 @@ class PlanterProceeds
 
         $additionalChargeCodes = [6, 8, 25, 36, 38];
         if (in_array((int)$trucking->trans_code, $additionalChargeCodes)) {
-            $summaryData[$key]['trucking_additional_charge'] += $trucking->net_cane * 7.00;
+            $summaryData[$key]['trucking_additional_charge'] += $trucking->net_cane * $rates['transloading_per_ton'];
             $summaryData[$key]['has_additional_insurance'] = true;
             if (!in_array($trucking->trans_code, $summaryData[$key]['trucking_trans_codes'])) {
                 $summaryData[$key]['trucking_trans_codes'][] = $trucking->trans_code;
@@ -345,6 +341,7 @@ class PlanterProceeds
 
         foreach ($summaryData as $recordKey => $data) {
             $summaryData[$recordKey]['voucher_key'] = (string) $recordKey;
+            $summaryData[$recordKey]['rates'] = $rates;
         }
         $summaryData = collect(array_values($summaryData));
 
@@ -547,6 +544,7 @@ class PlanterProceeds
      */
     public static function compute(array $record): array
     {
+        $rates = ($record['rates'] ?? null) ?: DeductionRate::latest();
         $sugar_lkg = $record['sugar_lkg'] ?? 0;
 
         // Gross is the sum of each quedan's LKg x its price (quedans can be sold at different prices)
@@ -560,9 +558,9 @@ class PlanterProceeds
         $quedan_b_liens = $record['quedan_b_liens'] ?? 0;
         $trucking_additional_charge = $record['trucking_additional_charge'] ?? 0;
 
-        $quedan_b_service = $sugar_lkg * self::QUEDAN_B_SERVICE_PER_LKG + $trucking_additional_charge;
-        $quedan_b_insurance = $sugar_lkg * 3.0;
-        $quedan_b_tax = ($record['quedan_b_tax_base'] ?? $sugar_lkg * $quedan_b_price) * 0.01;
+        $quedan_b_service = $sugar_lkg * $rates['sugar_b_service_per_lkg'] + $trucking_additional_charge;
+        $quedan_b_insurance = $sugar_lkg * $rates['sugar_insurance_per_lkg'];
+        $quedan_b_tax = ($record['quedan_b_tax_base'] ?? $sugar_lkg * $quedan_b_price) * $rates['sugar_tax_percent'] / 100;
         $quedan_b_total_deductions = $quedan_b_liens + $quedan_b_service + $quedan_b_insurance + $quedan_b_tax;
         $quedan_b_net = $quedan_b_gross - $quedan_b_total_deductions;
 
@@ -570,9 +568,9 @@ class PlanterProceeds
         $quedan_d_price = $record['quedan_d_price'] ?? 0;
         $quedan_d_gross = $record['quedan_d_amount'] ?? $quedan_d_lkg * $quedan_d_price;
         $quedan_d_liens = $record['quedan_d_liens'] ?? 0;
-        $quedan_d_service = $quedan_d_lkg * 8.0;
-        $quedan_d_insurance = $quedan_d_lkg * 3.0;
-        $quedan_d_tax = $quedan_d_gross * 0.01;
+        $quedan_d_service = $quedan_d_lkg * $rates['sugar_d_service_per_lkg'];
+        $quedan_d_insurance = $quedan_d_lkg * $rates['sugar_insurance_per_lkg'];
+        $quedan_d_tax = $quedan_d_gross * $rates['sugar_tax_percent'] / 100;
         $quedan_d_total_deductions = $quedan_d_liens + $quedan_d_service + $quedan_d_insurance + $quedan_d_tax;
         $quedan_d_net = $quedan_d_gross - $quedan_d_total_deductions;
 
@@ -589,10 +587,10 @@ class PlanterProceeds
         $mol_price = $record['mol_price'] ?? 0;
         $molasses_gross = $record['molasses_amount'] ?? $mol_net * $mol_price;
         $molasses_liens = $record['molasses_liens'] ?? 0;
-        $molasses_service = $mol_net * 20.0;
-        // Insurance / handling: 150.00 per MT + 30.00, only when the planter has molasses
-        $molasses_insurance = $mol_net > 0 ? $mol_net * self::MOLASSES_HANDLING_PER_MT + self::MOLASSES_DOC_STAMP : 0.0;
-        $molasses_tax = $molasses_gross * 0.01;
+        $molasses_service = $mol_net * $rates['molasses_service_per_mt'];
+        // Insurance / handling: handling fee per MT + doc stamp, only when the planter has molasses
+        $molasses_insurance = $mol_net > 0 ? $mol_net * $rates['molasses_handling_per_mt'] + $rates['molasses_doc_stamp'] : 0.0;
+        $molasses_tax = $molasses_gross * $rates['molasses_tax_percent'] / 100;
         $molasses_total_deductions = $molasses_liens + $molasses_service + $molasses_insurance + $molasses_tax;
         $molasses_net = $molasses_gross - $molasses_total_deductions;
 

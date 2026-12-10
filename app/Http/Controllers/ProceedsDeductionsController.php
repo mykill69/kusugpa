@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\CropYear;
+use App\Models\DeductionRate;
 use App\Models\Molass;
 use App\Models\Quedan;
 use App\Models\WeekNo;
@@ -23,10 +24,6 @@ use Illuminate\Support\Collection;
 class ProceedsDeductionsController extends Controller
 {
     private const PLANTERS_PER_PAGE = 18;
-
-    /** Consolidated statement: molasses handling fee per MT, and the flat insurance per planter with molasses (as on the voucher) */
-    public const MOLASSES_HANDLING_PER_MT = PlanterProceeds::MOLASSES_HANDLING_PER_MT;
-    public const MOLASSES_DOC_STAMP = PlanterProceeds::MOLASSES_DOC_STAMP;
 
     /** Amount columns of the report, in print order */
     public const COLUMNS = [
@@ -205,9 +202,9 @@ class ProceedsDeductionsController extends Controller
             }
         }
         // Laid out like the mill's consolidated statement. Each amount is rounded per voucher, as printed,
-        // then added up. INSURANCE is the sugar's (3.00/LKG); HANDLING FEE is the voucher's molasses
-        // "Insurance / Handling" exactly: 200.00/MT + 30.00 doc stamp per voucher with molasses.
-        // The 7.00/ton additional service charge (trans codes 06/08/25/36/38) is kept off the mill
+        // then added up. INSURANCE is the sugar's (per LKG); HANDLING FEE is the voucher's molasses
+        // "Insurance / Handling" exactly: handling fee per MT + doc stamp per voucher with molasses
+        // (rates from the Deduction Rates page). The per-ton additional service charge (trans codes 06/08/25/36/38) is kept off the mill
         // deductions and taken off with the trucking allowance, so the grand total still equals the vouchers.
         $sum['handling'] = 0.0;
         $sum['additional'] = 0.0;
@@ -231,7 +228,7 @@ class ProceedsDeductionsController extends Controller
             $sum['molasses'] += round($p['molasses_gross'], 2);
             $sum['liens'] += round($p['quedanTotalLiens'] + $p['molasses_liens'], 2);
             $sum['insurance'] += round($p['quedanTotalInsurance'], 2);
-            // Same as the voucher's M row: MT x 150.00 + 30.00 doc stamp
+            // Same as the voucher's M row: MT x handling fee + doc stamp
             $sum['handling'] += $hasMolasses ? round($p['molasses_insurance'], 2) : 0;
             $sum['tax'] += round($p['quedanTotalTax'], 2) + round($p['molasses_tax'], 2);
             $sum['service'] += round($p['quedanTotalServiceCharge'], 2) - $additional + round($p['molasses_service'], 2);
@@ -253,10 +250,11 @@ class ProceedsDeductionsController extends Controller
         foreach ($truckingWeeks as $w) {
             foreach (PlanterProceeds::summary($cropYear, $w, $w) as $record) {
                 $p = PlanterProceeds::compute($record);
-                // Net tons (Trucking Summary Report) x 7.00, rounded per planter as on the Check Vouchers, so
+                // Net tons (Trucking Summary Report) x transloading rate, rounded per planter as on the Check Vouchers, so
                 // SERVICE CHARGE + TRANSLOADING S.C equals the vouchers' Service Charge column added up
                 $sum['additional'] += round((float) $p['trucking_additional_charge'], 2);
-                $transloadingTons += (float) $p['trucking_additional_charge'] / 7;
+                $perTon = (float) $p['rates']['transloading_per_ton'];
+                $transloadingTons += $perTon > 0 ? (float) $p['trucking_additional_charge'] / $perTon : 0;
                 $sum['loan'] += round($p['loanPayment'], 2);
                 $sum['ca'] += round($p['caPayment'], 2);
                 $sum['others'] += round($p['othersPayment'], 2);
@@ -272,7 +270,7 @@ class ProceedsDeductionsController extends Controller
         // Grand total net proceeds = quedan & molasses total - deductions/liens & other charges
         // + total net trucking allowance (Trucking Allowance Report)
         // - grand total of Planter Accnt. Applied (loan + cash advance + others + fuel)
-        // - total transloading service charge (7.00/net ton on trans codes 06/08/25/36/38, of the Week No.)
+        // - total transloading service charge (per net ton on trans codes 06/08/25/36/38, of the Week No.)
         $t['accounts'] = round($t['loan'] + $t['ca'] + $t['others'] + $t['fuel_ac'], 2);
         $t['net'] = round($t['gross'] - $t['deductions'] + $t['trucking'] - $t['accounts'] - $t['additional'], 2);
 
@@ -304,8 +302,8 @@ class ProceedsDeductionsController extends Controller
             'planterCount' => $planterCount,
             'boughtWeek' => $boughtWeek,
             'molWeek' => $molWeek,
-            'handlingRate' => self::MOLASSES_HANDLING_PER_MT,
-            'docStamp' => self::MOLASSES_DOC_STAMP,
+            // Rates printed on the statement: those of the Week Bought, else the Week No., else the last week
+            'rates' => DeductionRate::for($cropYear, $boughtWeek ?: ($week ?? ($allWeeks ? max($allWeeks) : null))),
             'cropYear' => $cropYear,
             'week' => $week,
             'weekEnding' => $weekEnd ? Carbon::parse($weekEnd)->format('m-d-Y') : '',

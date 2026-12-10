@@ -63,6 +63,8 @@
                             <option value="manager">Manager</option>
                         @endif
                         <option value="loan_officer">Loan Officer</option>
+                        <option value="cashier">Cashier</option>
+                        <option value="disbursing">Disbursing Officer</option>
                         <option value="User">Standard User</option>
                         <option value="Viewer">Read-Only Viewer</option>
                     </select>

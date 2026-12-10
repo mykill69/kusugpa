@@ -31,6 +31,7 @@ use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\HaulingLiquidityController;
 use App\Http\Controllers\CaReceiptController;
 use App\Http\Controllers\DashboardAnalyticsController;
+use App\Http\Controllers\DeductionRateController;
 use Illuminate\Http\Request;
 
 
@@ -351,6 +352,11 @@ Route::middleware(['login_auth', 'navigation.access'])->group(function () {
             ? $controller->destroyWeek($request, $weekNo)
             : $controller->updateWeek($request, $weekNo);
     })->name('week.spoofed');
+
+    // Deduction Rates (service charge, insurance / handling, withholding tax on the vouchers)
+    Route::get('/deduction-rates', [DeductionRateController::class, 'index'])->name('deduction-rates.index');
+    Route::post('/deduction-rates', [DeductionRateController::class, 'store'])->name('deduction-rates.store');
+    Route::delete('/deduction-rates/{deductionRate}', [DeductionRateController::class, 'destroy'])->name('deduction-rates.destroy');
 
     // Price Management
     Route::get('/prices', [PriceController::class, 'index'])->name('prices.index');

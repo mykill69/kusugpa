@@ -54,6 +54,8 @@ class NavigationPermissions
     public const ROLE_ACCESS = [
         'manage-crop-weeks' => ['manager'],
         'manage-prices' => ['manager'],
+        // Voucher service charge, insurance / handling and withholding tax rates
+        'manage-deduction-rates' => ['manager', 'cashier', 'disbursing'],
         'view-planter-profiles' => ['manager', 'loan_officer'],
         'manage-planter-profiles' => ['manager'],
     ];
@@ -110,6 +112,9 @@ class NavigationPermissions
         if (in_array($name, ['crop-weeks.index', 'crop-year.update', 'crop-year.destroy', 'crop-year.spoofed',
             'week.update', 'week.destroy', 'week.spoofed'], true)) {
             return 'manage-crop-weeks';
+        }
+        if (str_starts_with($name, 'deduction-rates.')) {
+            return 'manage-deduction-rates';
         }
         if (str_starts_with($name, 'prices.')) {
             return 'manage-prices';

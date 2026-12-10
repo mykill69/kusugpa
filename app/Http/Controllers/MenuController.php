@@ -576,6 +576,8 @@ public function voucherRegister(Request $request)
         'periodLabel' => $label,
         'generatedAt' => now()->format('m-d-Y h:i A'),
         'org' => config('kusugpa'),
+        // Rates in the column headings: those the vouchers were computed with
+        'rates' => $records->first()['rates'] ?? \App\Models\DeductionRate::for($scope['crop_year']),
     ])->setPaper('legal', 'landscape');
 
     $filename = 'voucher-register-' . $scope['crop_year'] . '-' . strtolower(str_replace(' ', '-', $label)) . '.pdf';

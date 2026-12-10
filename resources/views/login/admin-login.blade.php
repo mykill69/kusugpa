@@ -58,7 +58,6 @@
           securityKey: ''
       }">
 
-    @include('layouts.partials.manual-help-button', ['manualHelpClass' => 'kp-manual-help--fixed kp-manual-help--on-dark'])
 
     <div class="fixed inset-0 admin-grid-lines pointer-events-none"></div>
 

@@ -31,8 +31,8 @@ class AuditLog extends Model
         }
 
         $lowerRoles = match ($viewer->role) {
-            'super_admin' => ['manager', 'loan_officer', 'User', 'Viewer'],
-            'manager' => ['loan_officer', 'User', 'Viewer'],
+            'super_admin' => ['manager', 'loan_officer', 'cashier', 'disbursing', 'User', 'Viewer'],
+            'manager' => ['loan_officer', 'cashier', 'disbursing', 'User', 'Viewer'],
             default => [],
         };
 

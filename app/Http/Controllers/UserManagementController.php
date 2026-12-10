@@ -47,7 +47,7 @@ class UserManagementController extends Controller
             'lname' => ['nullable', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', 'unique:users'],
             'password' => ['required', ...PasswordPolicy::rules($request->username)],
-            'role' => ['required', 'in:Administrator,super_admin,manager,loan_officer,User,Viewer'],
+            'role' => ['required', 'in:Administrator,super_admin,manager,loan_officer,cashier,disbursing,User,Viewer'],
         ]);
 
         $currentUser = auth()->user();
@@ -90,7 +90,7 @@ class UserManagementController extends Controller
             'fname' => ['required', 'string', 'max:255'],
             'lname' => ['nullable', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', 'unique:users,username,' . $user->id],
-            'role' => ['required', 'in:Administrator,super_admin,manager,loan_officer,User,Viewer'],
+            'role' => ['required', 'in:Administrator,super_admin,manager,loan_officer,cashier,disbursing,User,Viewer'],
         ]);
 
         $currentUser = auth()->user();
