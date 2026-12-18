@@ -298,7 +298,7 @@
                 if (this.dateFrom) params.append('date_from', this.dateFrom);
                 if (this.dateTo) params.append('date_to', this.dateTo);
                 if (this.moduleFilter !== 'all') params.append('module', this.moduleFilter);
-                window.KusugpaPdfPreview.open('/audit-logs/export/pdf?' + params.toString(), 'Audit Logs');
+                window.KusugpaPdfPreview.open(APP_BASE_URL + '/audit-logs/export/pdf?' + params.toString(), 'Audit Logs');
             },
 
             getActionBadgeClass(action) {

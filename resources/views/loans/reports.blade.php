@@ -334,9 +334,9 @@
                 if (!this.selectedLoan) return;
                 const id = this.selectedLoan.id;
                 const urls = {
-                    'amortization': '/loans/' + id + '/amortization-pdf',
-                    'details': '/loans/' + id + '/details-pdf',
-                    'soa': '/loans/' + id + '/soa-pdf',
+                    'amortization': APP_BASE_URL + '/loans/' + id + '/amortization-pdf',
+                    'details': APP_BASE_URL + '/loans/' + id + '/details-pdf',
+                    'soa': APP_BASE_URL + '/loans/' + id + '/soa-pdf',
                 };
                 const titles = { amortization: 'Amortization Schedule', details: 'Full Loan Disclosure', soa: 'Statement of Account' };
                 window.KusugpaPdfPreview.open(urls[this.reportType], titles[this.reportType]);

@@ -339,10 +339,14 @@ class UploadController extends Controller
                         'imported' => $planterSync['imported'],
                         'skipped' => $planterSync['skipped'],
                         'errors' => count($planterSync['errors']),
+                        'renamed' => $planterSync['renamed'],
                     ]);
                     $message .= $planterSync['imported'] > 0
                         ? " Added {$planterSync['imported']} new planter(s) to Planter Profiles."
                         : ' No new planters to add to Planter Profiles.';
+                    if ($planterSync['renamed']) {
+                        $message .= ' Corrected ' . count($planterSync['renamed']) . ' planter name(s) to the uploaded name.';
+                    }
                 } catch (\Throwable $e) {
                     Log::error('Planter profile sync after consolidated upload failed: ' . $e->getMessage());
                     $message .= ' Planter Profiles were not synced; use Sync Planters on Planter Profiles.';

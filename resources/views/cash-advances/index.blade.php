@@ -146,7 +146,7 @@
                         <template x-for="ca in filteredCA" :key="ca.id">
                             <tr class="hover:bg-[var(--kp-hover)] transition-colors">
                                 <td class="font-mono font-semibold" style="color: var(--kp-text)">
-                                    <a :href="'/cash-advances/' + ca.id" class="hover:underline" style="color: var(--kp-emerald)" x-text="ca.ca_number"></a>
+                                    <a :href="APP_BASE_URL + '/cash-advances/' + ca.id" class="hover:underline" style="color: var(--kp-emerald)" x-text="ca.ca_number"></a>
                                 </td>
                                 <td>
                                     <p class="font-medium" style="color: var(--kp-text)" x-text="ca.planter_name"></p>
@@ -169,7 +169,7 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="flex items-center justify-center gap-1">
-                                        <a :href="'/cash-advances/' + ca.id"
+                                        <a :href="APP_BASE_URL + '/cash-advances/' + ca.id"
                                             class="kp-btn kp-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1">
                                             <i class="fas fa-eye text-[11px]"></i> View
                                         </a>
@@ -523,7 +523,7 @@
                         });
                     },
                     previewReceipt(ca) {
-                        window.KusugpaPdfPreview.open('/cash-advances/' + ca.id + '/receipt-pdf', 'CA Receipt · ' + ca.ca_number + ' · ' + ca.planter_name);
+                        window.KusugpaPdfPreview.open(APP_BASE_URL + '/cash-advances/' + ca.id + '/receipt-pdf', 'CA Receipt · ' + ca.ca_number + ' · ' + ca.planter_name);
                     },
                     openReceiptDetails(ca) {
                         this.receiptCA = ca;
@@ -562,7 +562,7 @@
                         }
                         this.receiptSaving = true;
                         try {
-                            const r = await fetch('/cash-advances/' + this.receiptCA.id + '/receipt-details', {
+                            const r = await fetch(APP_BASE_URL + '/cash-advances/' + this.receiptCA.id + '/receipt-details', {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
@@ -607,7 +607,7 @@
                         });
                         if (!res.isConfirmed) return;
                         try {
-                            const r = await fetch('/cash-advances/' + ca.id, {
+                            const r = await fetch(APP_BASE_URL + '/cash-advances/' + ca.id, {
                                 method: 'DELETE',
                                 headers: {
                                     'Accept': 'application/json',

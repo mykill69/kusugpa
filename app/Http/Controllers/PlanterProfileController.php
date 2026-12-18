@@ -8,6 +8,7 @@ use App\Models\Summary;
 use App\Models\ConsolidatedUpload;
 use Illuminate\Support\Facades\DB;
 use App\Models\AuditLog;
+use App\Services\PlanterDuplicates;
 use App\Services\PlanterProfileSync;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -50,7 +51,10 @@ class PlanterProfileController extends Controller
         'new_this_month' => PlanterProfile::whereMonth('created_at', now()->month)->count(),
     ];
 
-    return view('planter-profiles.index', compact('stats'));
+    // Hand-registered profiles that look like an uploaded planter under another code
+    $duplicates = PlanterDuplicates::suspects();
+
+    return view('planter-profiles.index', compact('stats', 'duplicates'));
 }
 
     /**
@@ -127,6 +131,32 @@ class PlanterProfileController extends Controller
     }
 
     /**
+     * Merge a hand-registered duplicate into the uploaded planter: its cash advances, loans and fuel / others
+     * deductions take the uploaded code and name (so they are deducted on that planter's voucher), then the
+     * duplicate profile is deleted
+     */
+    public function merge(Request $request, PlanterProfile $planter)
+    {
+        $data = $request->validate(['into' => 'required|integer|exists:planter_profiles,id']);
+        $into = PlanterProfile::findOrFail($data['into']);
+        abort_if($into->is($planter), 422, 'Choose another planter to merge into.');
+
+        $from = $planter->only(['planter_code', 'planter_name']);
+        $moved = PlanterDuplicates::merge($planter, $into);
+
+        AuditLog::log('update', 'planters', 'Merged planter profile ' . $from['planter_code'] . ' ' . $from['planter_name']
+            . ' into ' . $into->planter_code . ' ' . $into->planter_name, ['from' => $from, 'into' => $into->only(['planter_code', 'planter_name']),
+                'moved' => $moved]);
+
+        return response()->json([
+            'message' => $from['planter_code'] . ' ' . $from['planter_name'] . ' merged into ' . $into->planter_code . ' ' . $into->planter_name
+                . '. Moved: ' . $moved['cash_advances'] . ' cash advance(s), ' . $moved['loans'] . ' loan(s), '
+                . $moved['deductions'] . ' fuel / others deduction(s).',
+            'moved' => $moved,
+        ]);
+    }
+
+    /**
      * Store new planter
      */
     public function store(Request $request)
@@ -152,8 +182,19 @@ class PlanterProfileController extends Controller
             }],
         ]);
 
+        // A name like an uploaded planter's is probably that planter under a mistyped code: ask first
+        if (!$request->boolean('confirm_similar')) {
+            $similar = PlanterDuplicates::uploadedLike((string) $request->input('planter_name'));
+            if ($similar->isNotEmpty()) {
+                return response()->json([
+                    'message' => 'A planter with a similar name is already in the uploads.',
+                    'similar' => $similar->map->only(['id', 'planter_code', 'planter_name'])->values(),
+                ], 409);
+            }
+        }
+
         $request->merge(['authorized_person' => self::cleanName($request->input('authorized_person'))]);
-        $planter = PlanterProfile::create($request->all());
+        $planter = PlanterProfile::create($request->except('confirm_similar'));
 
         AuditLog::log('create', 'planters', 'Created planter profile: ' . $planter->planter_name, [
             'planter_code' => $planter->planter_code,
@@ -252,6 +293,8 @@ class PlanterProfileController extends Controller
         'imported' => $imported,
         'skipped' => $skipped,
         'errors' => count($errors),
+        // Code => uploaded name, for profiles registered with another spelling
+        'renamed' => $result['renamed'],
     ]);
 
     $totalProfiles = PlanterProfile::count();
@@ -259,7 +302,8 @@ class PlanterProfileController extends Controller
 
     $message = $uniqueConsolidated === 0
         ? 'No planters found in the uploaded Consolidated report. Upload a Consolidated Summary first.'
-        : "Sync complete! {$uniqueConsolidated} planter(s) in Consolidated report. Added: {$imported}, Already exist: {$skipped}. Total profiles: {$totalProfiles}.";
+        : "Sync complete! {$uniqueConsolidated} planter(s) in Consolidated report. Added: {$imported}, Already exist: {$skipped}. Total profiles: {$totalProfiles}."
+            . ($result['renamed'] ? ' Names corrected to the uploaded name: ' . count($result['renamed']) . '.' : '');
 
     return response()->json([
         'message' => $message,

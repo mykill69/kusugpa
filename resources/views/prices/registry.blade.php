@@ -629,7 +629,7 @@
                         if (!value) return;
                         this.tinEdit.saving = true;
                         try {
-                            const response = await fetch(`/registry/${type}/${id}/tin`, {
+                            const response = await fetch(`${APP_BASE_URL}/registry/${type}/${id}/tin`, {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',

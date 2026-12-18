@@ -149,7 +149,7 @@
                         <template x-for="loan in filteredLoans" :key="loan.id">
                             <tr class="hover:bg-[var(--kp-hover)] transition-colors">
                                 <td class="font-mono font-semibold" style="color: var(--kp-text)">
-                                    <a :href="'/loans/' + loan.id" class="hover:underline" style="color: var(--kp-emerald)" x-text="loan.loan_number"></a>
+                                    <a :href="APP_BASE_URL + '/loans/' + loan.id" class="hover:underline" style="color: var(--kp-emerald)" x-text="loan.loan_number"></a>
                                 </td>
                                 <td>
                                     <p class="font-medium" style="color: var(--kp-text)" x-text="loan.planter_name"></p>
@@ -178,7 +178,7 @@
                                     </button>
                                 </td>
                                 <td class="text-center">
-                                    <a :href="'/loans/' + loan.id"
+                                    <a :href="APP_BASE_URL + '/loans/' + loan.id"
                                         class="kp-btn kp-btn-secondary py-1 px-2.5 text-xs inline-flex items-center gap-1">
                                         <i class="fas fa-eye text-[11px]"></i> View
                                     </a>
@@ -245,7 +245,7 @@
                         this.attachments = [];
 
                         try {
-                            const response = await fetch('/loans/' + loan.id + '/attachments', {
+                            const response = await fetch(APP_BASE_URL + '/loans/' + loan.id + '/attachments', {
                                 headers: {
                                     'Accept': 'application/json'
                                 }
@@ -277,7 +277,7 @@
                             formData.append('description', document.getElementById('newDocDesc').value);
                             formData.append('_token', document.querySelector('meta[name="csrf-token"]').content);
 
-                            const response = await fetch('/loans/' + this.viewingLoan.id + '/attachments', {
+                            const response = await fetch(APP_BASE_URL + '/loans/' + this.viewingLoan.id + '/attachments', {
                                 method: 'POST',
                                 headers: {
                                     'Accept': 'application/json',
@@ -372,7 +372,7 @@
                         });
                         if (!res.isConfirmed) return;
                         try {
-                            const r = await fetch('/loans/' + loan.id, {
+                            const r = await fetch(APP_BASE_URL + '/loans/' + loan.id, {
                                 method: 'DELETE',
                                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
                             });
@@ -603,7 +603,7 @@
                                 attachForm.append('description', document.getElementById('docDesc').value);
                                 attachForm.append('_token', document.querySelector('meta[name="csrf-token"]').content);
 
-                                await fetch('/loans/' + loanData.loan.id + '/attachments', {
+                                await fetch(APP_BASE_URL + '/loans/' + loanData.loan.id + '/attachments', {
                                     method: 'POST',
                                     headers: {
                                         'Accept': 'application/json',

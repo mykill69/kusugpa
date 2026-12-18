@@ -76,6 +76,16 @@ class PlanterProfileSyncTest extends TestCase
             $table->timestamps();
         });
 
+        // Records that carry the planter name next to the code
+        foreach (['cash_advances', 'loans', 'planter_deductions'] as $name) {
+            Schema::create($name, function (Blueprint $table) {
+                $table->id();
+                $table->string('planter_code');
+                $table->string('planter_name');
+                $table->timestamps();
+            });
+        }
+
         $this->actingAs(new User(['fname' => 'Demo', 'role' => 'Administrator']));
     }
 
@@ -136,8 +146,45 @@ class PlanterProfileSyncTest extends TestCase
             ->assertOk()
             ->assertJsonPath('planters_added', 0);
 
-        // Existing profiles keep their code and name; only SANTOS is new
-        $this->assertSame(['00456' => 'SANTOS, ANA', '123' => 'CRUZ, JUAN (OLD)', 'ab 12' => 'REYES, LEA'], $this->profiles());
+        // Existing profiles keep their code and take the uploaded name; only SANTOS is new
+        $this->assertSame(['00456' => 'SANTOS, ANA', '123' => 'CRUZ, JUAN', 'ab 12' => 'REYES, LEA'], $this->profiles());
+    }
+
+    public function test_a_hand_registered_name_takes_the_uploaded_name_on_every_record_with_the_code(): void
+    {
+        // Registered by hand with a middle initial; the mill upload has the full middle name
+        DB::table('planter_profiles')->insert(['planter_code' => '54820', 'planter_name' => 'ABATAYO, LOVE JOY U.', 'status' => 'active']);
+        foreach (['cash_advances', 'loans', 'planter_deductions'] as $table) {
+            DB::table($table)->insert([
+                ['planter_code' => '54820', 'planter_name' => 'ABATAYO, LOVE JOY U.'],
+                ['planter_code' => '054820', 'planter_name' => 'ABATAYO, LOVEJOY'],  // same planter, padded code
+                ['planter_code' => '11111', 'planter_name' => 'OTHER, PLANTER'],    // another planter: untouched
+            ]);
+        }
+
+        $this->upload('10', ['54820' => 'ABATAYO, LOVE JOY UY'])->assertOk()->assertJsonPath('planters_added', 0);
+
+        $this->assertSame(['54820' => 'ABATAYO, LOVE JOY UY'], $this->profiles());
+        foreach (['cash_advances', 'loans', 'planter_deductions'] as $table) {
+            $this->assertSame(
+                ['ABATAYO, LOVE JOY UY', 'ABATAYO, LOVE JOY UY', 'OTHER, PLANTER'],
+                DB::table($table)->orderBy('id')->pluck('planter_name')->all(),
+                $table
+            );
+            // Codes are never changed
+            $this->assertSame(['54820', '054820', '11111'], DB::table($table)->orderBy('id')->pluck('planter_code')->all());
+        }
+    }
+
+    public function test_a_name_differing_only_in_case_or_spacing_is_left_alone(): void
+    {
+        DB::table('planter_profiles')->insert(['planter_code' => '123', 'planter_name' => 'cruz,  juan', 'status' => 'active']);
+        DB::table('cash_advances')->insert(['planter_code' => '123', 'planter_name' => 'cruz,  juan']);
+
+        $this->upload('5', ['00123' => 'CRUZ, JUAN'])->assertOk();
+
+        $this->assertSame(['123' => 'cruz,  juan'], $this->profiles());
+        $this->assertSame('cruz,  juan', DB::table('cash_advances')->value('planter_name'));
     }
 
     public function test_a_planter_listed_twice_in_one_upload_is_added_once(): void

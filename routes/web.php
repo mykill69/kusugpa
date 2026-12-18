@@ -415,6 +415,7 @@ Route::middleware(['login_auth', 'navigation.access'])->group(function () {
     Route::post('/planter-profiles', [PlanterProfileController::class, 'store'])->name('planter-profiles.store');
     Route::put('/planter-profiles/{planter}', [PlanterProfileController::class, 'update'])->name('planter-profiles.update');
     Route::delete('/planter-profiles/{planter}', [PlanterProfileController::class, 'destroy'])->name('planter-profiles.destroy');
+    Route::post('/planter-profiles/{planter}/merge', [PlanterProfileController::class, 'merge'])->name('planter-profiles.merge');
     Route::post('/planter-profiles/{planter}/toggle-status', [PlanterProfileController::class, 'toggleStatus'])->name('planter-profiles.toggle');
 
 });

@@ -384,7 +384,7 @@
                 },
                 async saveQuedan() {
                     try {
-                        const r = await fetch('/prices/quedan/' + this.editingQuedanId, {
+                        const r = await fetch(APP_BASE_URL + '/prices/quedan/' + this.editingQuedanId, {
                             method: 'PUT',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -423,7 +423,7 @@
                     });
                     if (!result.isConfirmed) return;
                     try {
-                        const r = await fetch('/prices/quedan/' + id, {
+                        const r = await fetch(APP_BASE_URL + '/prices/quedan/' + id, {
                             method: 'DELETE',
                             headers: {
                                 'Accept': 'application/json',
@@ -459,7 +459,7 @@
                 },
                 async saveMolasses() {
                     try {
-                        const r = await fetch('/prices/molasses/' + this.editingMolassesId, {
+                        const r = await fetch(APP_BASE_URL + '/prices/molasses/' + this.editingMolassesId, {
                             method: 'PUT',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -498,7 +498,7 @@
                     });
                     if (!result.isConfirmed) return;
                     try {
-                        const r = await fetch('/prices/molasses/' + id, {
+                        const r = await fetch(APP_BASE_URL + '/prices/molasses/' + id, {
                             method: 'DELETE',
                             headers: {
                                 'Accept': 'application/json',

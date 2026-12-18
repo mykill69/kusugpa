@@ -89,7 +89,7 @@
                         <template x-for="hauler in filteredHaulers" :key="hauler.id">
                             <tr class="hover:bg-[var(--kp-hover)] transition-colors">
                                 <td>
-                                    <a :href="'/hauling-liquidity/' + hauler.id" class="font-medium hover:underline"
+                                    <a :href="APP_BASE_URL + '/hauling-liquidity/' + hauler.id" class="font-medium hover:underline"
                                         style="color: var(--kp-emerald)" x-text="hauler.name"></a>
                                     <p class="text-xs" style="color: var(--kp-muted)" x-show="hauler.description" x-text="hauler.description"></p>
                                 </td>
@@ -104,7 +104,7 @@
                                     x-text="'₱' + formatNumber(hauler.total_net, 2)"></td>
                                 <td class="text-center">
                                     <div class="flex items-center justify-center gap-1">
-                                        <a :href="'/hauling-liquidity/' + hauler.id"
+                                        <a :href="APP_BASE_URL + '/hauling-liquidity/' + hauler.id"
                                             class="p-1.5 rounded-md hover:bg-[var(--kp-surface-2)] text-xs font-semibold"
                                             style="color: var(--kp-forest)" title="Open Liquidations">
                                             <i class="fas fa-folder-open"></i>
@@ -228,8 +228,8 @@
                     },
                     async saveHauler() {
                         const url = this.editingHauler
-                            ? '/hauling-liquidity/haulers/' + this.editingHauler.id + '/update'
-                            : '/hauling-liquidity/haulers';
+                            ? APP_BASE_URL + '/hauling-liquidity/haulers/' + this.editingHauler.id + '/update'
+                            : APP_BASE_URL + '/hauling-liquidity/haulers';
                         try {
                             const d = await this.post(url, this.form);
                             this.showModal = false;
@@ -241,7 +241,7 @@
                     },
                     async toggleHauler(hauler) {
                         try {
-                            const d = await this.post('/hauling-liquidity/haulers/' + hauler.id + '/toggle');
+                            const d = await this.post(APP_BASE_URL + '/hauling-liquidity/haulers/' + hauler.id + '/toggle');
                             hauler.is_active = d.is_active;
                         } catch (e) {
                             Swal.fire({ icon: 'error', title: 'Error', text: e.message });
@@ -258,7 +258,7 @@
                         });
                         if (!res.isConfirmed) return;
                         try {
-                            const d = await this.post('/hauling-liquidity/haulers/' + hauler.id + '/delete');
+                            const d = await this.post(APP_BASE_URL + '/hauling-liquidity/haulers/' + hauler.id + '/delete');
                             this.haulers = this.haulers.filter(h => h.id !== hauler.id);
                             Swal.fire({ icon: 'success', title: 'Deleted', text: d.message, timer: 1500, showConfirmButton: false });
                         } catch (e) {

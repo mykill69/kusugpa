@@ -55,6 +55,54 @@
             </div>
         </section>
 
+        <!-- Hand-registered profiles that look like an uploaded planter under another code -->
+        @if ($duplicates->isNotEmpty())
+            @php
+                $canMerge = in_array(auth()->user()->role, ['Administrator', 'super_admin', 'manager'])
+                    || auth()->user()->hasPermission('manage-planter-profiles');
+            @endphp
+            <section class="kp-card overflow-hidden" aria-labelledby="duplicates-title">
+                <div class="kp-alert kp-alert-warn rounded-none border-0 border-b">
+                    <i class="fas fa-exclamation-triangle mt-0.5" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="duplicates-title" class="font-semibold">{{ $duplicates->count() }} possible duplicate planter{{ $duplicates->count() > 1 ? 's' : '' }}</h2>
+                        <p class="text-xs mt-0.5">These were added by hand with a code that is in no upload, but the name matches an uploaded planter.
+                            Their cash advances, loans and fuel / others deductions are <b>not deducted</b> on any voucher until merged into the uploaded planter.</p>
+                    </div>
+                </div>
+                <div class="divide-y divide-[#E3EBE5] dark:divide-[#203A2B]">
+                    @foreach ($duplicates as $d)
+                        @php
+                            $p = $d['profile'];
+                            $a = $d['accounts'];
+                            $parts = array_filter([
+                                $a['cash_advances'] ? $a['cash_advances'] . ' cash advance' . ($a['cash_advances'] > 1 ? 's' : '') : null,
+                                $a['loans'] ? $a['loans'] . ' loan' . ($a['loans'] > 1 ? 's' : '') : null,
+                                $a['deductions'] ? $a['deductions'] . ' fuel / others' : null,
+                            ]);
+                        @endphp
+                        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+                            <div>
+                                <span class="font-mono">{{ $p->planter_code }}</span> · <span class="font-semibold">{{ $p->planter_name }}</span>
+                                <span class="text-xs text-[#52705F] dark:text-[#8AA895]">(added by hand{{ $parts ? ' · ' . implode(', ', $parts) . ' not deducted' : '' }})</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                @foreach ($d['matches'] as $m)
+                                    <span class="text-xs text-[#52705F] dark:text-[#8AA895]">Uploaded: <span class="font-mono">{{ $m->planter_code }}</span> {{ $m->planter_name }}</span>
+                                    @if ($canMerge)
+                                        <button type="button" class="kp-btn kp-btn-primary text-xs"
+                                            @click="mergePlanter(@js(['id' => $p->id, 'code' => $p->planter_code, 'name' => $p->planter_name]), @js(['id' => $m->id, 'code' => $m->planter_code, 'name' => $m->planter_name]), @js($parts))">
+                                            <i class="fas fa-code-merge mr-1" aria-hidden="true"></i> Merge into {{ $m->planter_code }}
+                                        </button>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         <!-- Filter Bar -->
         <div class="kp-card p-4">
             <div class="flex flex-wrap gap-4 items-end">
@@ -113,7 +161,7 @@
                             <tr class="hover:bg-[var(--kp-hover)] transition-colors">
                                 <td class="font-mono font-semibold" style="color: var(--kp-text)" x-text="planter.planter_code"></td>
                                 <td>
-                                    <a :href="'/planter-profiles/' + planter.id"
+                                    <a :href="APP_BASE_URL + '/planter-profiles/' + planter.id"
                                         class="font-medium hover:underline"
                                         style="color: var(--kp-emerald)"
                                         x-text="planter.planter_name"></a>
@@ -156,7 +204,7 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="flex items-center justify-center gap-1">
-                                        <a :href="'/planter-profiles/' + planter.id"
+                                        <a :href="APP_BASE_URL + '/planter-profiles/' + planter.id"
                                             class="p-1.5 rounded-md hover:bg-[var(--kp-surface-2)] text-xs font-semibold"
                                             style="color: var(--kp-forest)" title="View Profile">
                                             <i class="fas fa-eye"></i>
@@ -346,9 +394,9 @@
                         };
                         this.showModal = true;
                     },
-                    async savePlanter() {
-                        const url = this.editingPlanter ? '/planter-profiles/' + this.editingPlanter.id :
-                            '/planter-profiles';
+                    async savePlanter(confirmSimilar = false) {
+                        const url = this.editingPlanter ? APP_BASE_URL + '/planter-profiles/' + this.editingPlanter.id :
+                            APP_BASE_URL + '/planter-profiles';
                         const method = this.editingPlanter ? 'PUT' : 'POST';
                         try {
                             const r = await fetch(url, {
@@ -358,9 +406,28 @@
                                     'Accept': 'application/json',
                                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                                 },
-                                body: JSON.stringify(this.form)
+                                body: JSON.stringify({ ...this.form, confirm_similar: confirmSimilar })
                             });
                             const d = await r.json();
+                            // The name looks like an uploaded planter: most likely the same planter under a mistyped code
+                            if (r.status === 409 && d.similar) {
+                                const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+                                const res = await Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Already in the uploads?',
+                                    html: 'A planter with a similar name is in the mill uploads:<br><br>'
+                                        + d.similar.map(s => '<b>' + esc(s.planter_code) + '</b> ' + esc(s.planter_name)).join('<br>')
+                                        + '<br><br>Use that planter\'s code for cash advances, loans and deductions, or they will not be deducted on the voucher. '
+                                        + 'Add <b>' + esc(this.form.planter_code) + ' ' + esc(this.form.planter_name) + '</b> anyway only if it is a different planter.',
+                                    showCancelButton: true,
+                                    confirmButtonText: 'Add anyway',
+                                    confirmButtonColor: '#dc2626',
+                                    cancelButtonText: 'Go back',
+                                    focusCancel: true
+                                });
+                                if (res.isConfirmed) return this.savePlanter(true);
+                                return;
+                            }
                             if (!r.ok) throw new Error(d.message);
                             Swal.fire({
                                 icon: 'success',
@@ -381,7 +448,7 @@
                     },
                     async toggleStatus(planter) {
                         try {
-                            const r = await fetch('/planter-profiles/' + planter.id + '/toggle-status', {
+                            const r = await fetch(APP_BASE_URL + '/planter-profiles/' + planter.id + '/toggle-status', {
                                 method: 'POST',
                                 headers: {
                                     'Accept': 'application/json',
@@ -408,6 +475,37 @@
                             });
                         }
                     },
+                    async mergePlanter(from, into, accounts) {
+                        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+                        const res = await Swal.fire({
+                            icon: 'question',
+                            title: 'Merge into the uploaded planter?',
+                            html: '<b>' + esc(from.code) + ' ' + esc(from.name) + '</b> will be merged into <b>' + esc(into.code) + ' ' + esc(into.name) + '</b>.<br><br>'
+                                + (accounts.length ? 'Its ' + esc(accounts.join(', ')) + ' will take code ' + esc(into.code) + ' and be deducted on that planter\'s voucher. ' : '')
+                                + 'The hand-added profile is then deleted. Merge only if they are the same planter.',
+                            showCancelButton: true,
+                            confirmButtonText: 'Merge',
+                            cancelButtonText: 'Cancel'
+                        });
+                        if (!res.isConfirmed) return;
+                        try {
+                            const r = await fetch(APP_BASE_URL + '/planter-profiles/' + from.id + '/merge', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                                },
+                                body: JSON.stringify({ into: into.id })
+                            });
+                            const d = await r.json();
+                            if (!r.ok) throw new Error(d.message || 'Merge failed');
+                            await Swal.fire({ icon: 'success', title: 'Merged!', text: d.message });
+                            location.reload();
+                        } catch (e) {
+                            Swal.fire({ icon: 'error', title: 'Error', text: e.message });
+                        }
+                    },
                     async syncPlanters() {
                         Swal.fire({
                             title: 'Syncing...',
@@ -416,7 +514,7 @@
                             didOpen: () => Swal.showLoading()
                         });
                         try {
-                            const r = await fetch('/planter-profiles/sync', {
+                            const r = await fetch(APP_BASE_URL + '/planter-profiles/sync', {
                                 method: 'POST',
                                 headers: {
                                     'Accept': 'application/json',

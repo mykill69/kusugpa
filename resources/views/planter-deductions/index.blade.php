@@ -550,7 +550,7 @@
                                 schedule: this.schedule.map(r => ({ week_no: r.week_no, due_date: r.week_end || null, amount: Math.round(this.num(r.amount) * 100) / 100 })),
                             };
                             const url = this.editing
-                                ? '/planter-deductions/' + this.editing.id + '/update'
+                                ? APP_BASE_URL + '/planter-deductions/' + this.editing.id + '/update'
                                 : '{{ route('planter-deductions.store') }}';
                             let d;
                             try {
@@ -585,7 +585,7 @@
                         });
                         if (!res.isConfirmed) return;
                         try {
-                            const r = await this.post('/planter-deductions/' + d.id + '/delete');
+                            const r = await this.post(APP_BASE_URL + '/planter-deductions/' + d.id + '/delete');
                             this.feed.reset();
                             Swal.fire({ icon: 'success', title: 'Deleted', text: r.message, timer: 1600, showConfirmButton: false });
                         } catch (e) {

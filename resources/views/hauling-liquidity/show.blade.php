@@ -588,8 +588,8 @@
                             less_items: clean(this.form.less_items),
                         };
                         const url = this.editingEntry
-                            ? '/hauling-liquidity/entries/' + this.editingEntry.id + '/update'
-                            : '/hauling-liquidity/' + this.hauler.id + '/entries';
+                            ? APP_BASE_URL + '/hauling-liquidity/entries/' + this.editingEntry.id + '/update'
+                            : APP_BASE_URL + '/hauling-liquidity/' + this.hauler.id + '/entries';
 
                         this.saving = true;
                         try {
@@ -630,7 +630,7 @@
                         if (!name) return;
                         this.payeeEdit.saving = true;
                         try {
-                            const d = await this.post('/hauling-liquidity/entries/' + entry.id + '/payee', { payee_name: name });
+                            const d = await this.post(APP_BASE_URL + '/hauling-liquidity/entries/' + entry.id + '/payee', { payee_name: name });
                             this.feed.replace(d.entry);
                             this.payeeEdit = { id: null, value: '', saving: false };
                             // Jump to the next entry still without a payee, so a week can be filled in one go
@@ -643,14 +643,14 @@
                     },
                     previewSlip(entry) {
                         window.KusugpaPdfPreview.open(
-                            '/hauling-liquidity/entries/' + entry.id + '/pdf',
+                            APP_BASE_URL + '/hauling-liquidity/entries/' + entry.id + '/pdf',
                             'Hauling Liquidation · ' + entry.payee_name
                         );
                     },
                     previewWeek() {
                         const params = new URLSearchParams({ crop_year: this.cropYearFilter, week_no: this.weekFilter });
                         window.KusugpaPdfPreview.open(
-                            '/hauling-liquidity/' + this.hauler.id + '/pdf?' + params.toString(),
+                            APP_BASE_URL + '/hauling-liquidity/' + this.hauler.id + '/pdf?' + params.toString(),
                             'Hauling Liquidation · ' + this.cropYearLabel(this.cropYearFilter) + ' Week ' + this.weekFilter
                         );
                     },
@@ -665,7 +665,7 @@
                         });
                         if (!res.isConfirmed) return;
                         try {
-                            const d = await this.post('/hauling-liquidity/entries/' + entry.id + '/delete');
+                            const d = await this.post(APP_BASE_URL + '/hauling-liquidity/entries/' + entry.id + '/delete');
                             this.adjustSums(entry, -1);
                             this.feed.remove(entry.id);
                             Swal.fire({ icon: 'success', title: 'Deleted', text: d.message, timer: 1500, showConfirmButton: false });
